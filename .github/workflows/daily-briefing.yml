@@ -1,0 +1,35 @@
+name: Daily Briefing – Daclaf
+
+on:
+  schedule:
+    # 7:00 AM Mexico City (CST = UTC-6), lunes a viernes
+    - cron: '0 13 * * 1-5'
+  workflow_dispatch:
+    inputs:
+      fecha:
+        description: 'Fecha a revisar (YYYY-MM-DD, vacío = hoy)'
+        required: false
+        default: ''
+
+jobs:
+  daily-review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Run daily email & calendar review
+        uses: anthropics/claude-code-action@beta
+        with:
+          prompt_file: prompts/daily-review.md
+          allowed_tools: >
+            mcp__Gmail__search_threads,
+            mcp__Gmail__get_thread,
+            mcp__Gmail__create_draft,
+            mcp__Google_Calendar__list_events,
+            mcp__Google_Calendar__list_calendars
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          mcp_config: ${{ secrets.MCP_CONFIG }}
+        env:
+          REVIEW_DATE: ${{ github.event.inputs.fecha }}
